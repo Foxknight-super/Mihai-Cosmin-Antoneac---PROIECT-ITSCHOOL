@@ -1,5 +1,5 @@
-from cards import Deck
-from player import Player
+﻿from cards import Deck
+from player import Player, Paladin
 from enemy import Enemy
 
 
@@ -19,7 +19,7 @@ class Game:
             self.enemy.add_card(self.deck.deal())
 
     def player_turn(self) -> None:
-        """Tura jucătorului: trage, se oprește sau folosește Channel Divinity la bust."""
+        """Tura jucătorului: trage, se oprește, folosește iteme sau abilități la bust."""
         while True:
             score = self.player.calculate_score()
             print(f"\nCărțile tale ({score}):")
@@ -27,21 +27,44 @@ class Game:
                 print(f"  - {card}")
 
             if self.player.is_busted():
-                if self.player.channel_divinity_available:
-                    alegere = input("Ai BUST! Folosești Channel Divinity? (d/n): ").lower()
-                    if alegere == "d":
-                        self.player.use_channel_divinity()
-                        self.player.add_card(self.deck.deal())
-                        self.player.add_card(self.deck.deal())
-                        print("Channel Divinity! Primești o mână nouă.")
-                        continue
+                if self._try_bust_saves():
+                    continue
                 break
 
-            alegere = input("Mai tragi o carte? (d/n): ").lower()
-            if alegere == "d":
+            ochi = self.player.get_item("Ochiul Elfului")
+            optiuni = "d/n"
+            if ochi and not ochi.used_this_match:
+                optiuni += ", v = Ochiul Elfului"
+            alegere = input(f"Mai tragi o carte? ({optiuni}): ").lower()
+            if alegere == "v" and ochi and not ochi.used_this_match:
+                ochi.used_this_match = True
+                print(f"Ochiul Elfului: următoarea carte este {self.deck.cards[-1]}.")
+            elif alegere == "d":
                 self.player.add_card(self.deck.deal())
             else:
                 break
+
+    def _try_bust_saves(self) -> bool:
+        """La bust, oferă Scutul Piticului și Channel Divinity. Returnează True dacă a scăpat."""
+        scut = self.player.get_item("Scutul Piticului")
+        if scut and not scut.used_this_match:
+            print("Scutul Piticului: scoate cea mai mare carte din mână (o dată pe meci).")
+            if input("Ai BUST! Folosești Scutul Piticului? (d/n): ").lower() == "d":
+                scut.used_this_match = True
+                cea_mai_mare = max(self.player.hand, key=lambda c: c.get_numeric_value())
+                self.player.hand.remove(cea_mai_mare)
+                print(f"Scutul Piticului! Scoți {cea_mai_mare}.")
+                return True
+
+        if isinstance(self.player, Paladin) and self.player.channel_divinity_available:
+            print("Channel Divinity: golește mâna și primești 2 cărți noi (o dată pe rundă).")
+            if input("Ai BUST! Folosești Channel Divinity? (d/n): ").lower() == "d":
+                self.player.use_channel_divinity()
+                self.player.add_card(self.deck.deal())
+                self.player.add_card(self.deck.deal())
+                print("Channel Divinity! Primești o mână nouă.")
+                return True
+        return False
 
     def enemy_turn(self) -> None:
         """Tura adversarului: trage automat. Hoțul are logică specială cu Jokeri."""
@@ -112,10 +135,11 @@ class Game:
                 return pariu
 
     def play_match(self) -> bool:
-        """Joacă un meci best-of-5. Returnează True dacă meciul s-a terminat normal."""
+        """Joacă un meci best-of-5. Returnează True dacă jucătorul a câștigat meciul."""
         gold_la_inceput = self.player.gold
         player_wins = 0
         enemy_wins = 0
+        self.player.reset_items()
 
         while player_wins < 3 and enemy_wins < 3:
             if self.player.gold < 10:
@@ -156,4 +180,4 @@ class Game:
             print(f"\n Ai câștigat meciul împotriva {self.enemy.name}!")
         else:
             print(f"\n {self.enemy.name} te-a învins.")
-        return True
+        return player_wins == 3

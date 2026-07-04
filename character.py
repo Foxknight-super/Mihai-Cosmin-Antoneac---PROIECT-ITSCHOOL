@@ -1,4 +1,4 @@
-from cards import Card
+﻿from cards import Card
 
 
 class Character:
@@ -16,8 +16,12 @@ class Character:
 
     def calculate_score(self) -> int:
         """Calculează scorul mâinii. Asul devine 1 dacă depășim 21."""
-        score = sum(card.get_numeric_value() for card in self.hand)
-        aces = sum(1 for card in self.hand if card.value == "As")
+        score = 0
+        aces = 0
+        for card in self.hand:
+            score += card.get_numeric_value()
+            if card.value == "As":
+                aces += 1
         while score > 21 and aces > 0:
             score -= 10
             aces -= 1

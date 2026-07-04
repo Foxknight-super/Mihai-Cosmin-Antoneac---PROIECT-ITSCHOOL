@@ -1,4 +1,4 @@
-from character import Character
+﻿from character import Character
 from cards import Deck, Card
 
 
@@ -40,13 +40,14 @@ class Elf(Enemy):
 
     def _has_seven(self) -> bool:
         """Returnează True dacă elful are un 7 în mână."""
-        return any(card.value == "7" for card in self.hand)
+        for card in self.hand:
+            if card.value == "7":
+                return True
+        return False
 
 
 class Dwarf(Enemy):
-    """Pitic războinic. Trage până la 19 și poate rezista o dată peste 21."""
-
-    stand_threshold: int = 19
+    """Pitic războinic. Cu un Rege în mână, poate rezista o dată peste 21."""
 
     def __init__(self):
         super().__init__("Pitic razboinic")
@@ -62,7 +63,10 @@ class Dwarf(Enemy):
 
     def _has_king(self) -> bool:
         """Returnează True dacă piticul are un Rege în mână."""
-        return any(card.value == "Rege" for card in self.hand)
+        for card in self.hand:
+            if card.value == "Rege":
+                return True
+        return False
 
     def _resist(self) -> None:
         """Scoate cartea cu valoarea cea mai mare din mână."""
